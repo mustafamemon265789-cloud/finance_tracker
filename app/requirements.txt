@@ -1,0 +1,2 @@
+# No external dependencies required
+# App uses standard library: http.server, sqlite3, json

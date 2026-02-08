@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FinanceFlow | Business Finance Tracker</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+    <div id="app">
+        <!-- Auth View -->
+        <div id="auth-view" class="auth-container">
+            <div class="auth-box">
+                <div class="logo">
+                    <i class="fa-solid fa-chart-line"></i> FinanceFlow
+                </div>
+                <div class="auth-tabs">
+                    <button id="tab-login" class="active" onclick="switchAuthTab('login')">Login</button>
+                    <button id="tab-register" onclick="switchAuthTab('register')">Register</button>
+                </div>
+
+                <form id="login-form">
+                    <div class="form-group">
+                        <label>Username</label>
+                        <input type="text" id="login-username" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Password</label>
+                        <input type="password" id="login-password" required>
+                    </div>
+                    <button type="submit" class="btn-primary">Login</button>
+                </form>
+
+                <form id="register-form" style="display: none;">
+                    <div class="form-group">
+                        <label>Username</label>
+                        <input type="text" id="reg-username" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Password</label>
+                        <input type="password" id="reg-password" required>
+                    </div>
+                    <button type="submit" class="btn-primary">Register</button>
+                </form>
+                <div id="auth-msg" class="error-msg"></div>
+            </div>
+        </div>
+
+        <!-- Dashboard View -->
+        <div id="dashboard-view" class="dashboard-container" style="display: none;">
+            <!-- Mobile Header -->
+            <div class="mobile-header">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <button class="menu-toggle" onclick="toggleSidebar()">
+                        <i class="fa-solid fa-bars"></i>
+                    </button>
+                    <div class="brand">
+                        <i class="fa-solid fa-chart-line"></i> FinanceFlow
+                    </div>
+                </div>
+                <div style="display: flex; align-items: center; gap: 5px;">
+                    <button class="btn-icon" onclick="showModal('transaction-modal')"
+                        style="width: 36px; height: 36px;">
+                        <i class="fa-solid fa-plus"></i>
+                    </button>
+                    <button class="theme-toggle" onclick="toggleTheme()">
+                        <i class="fa-solid fa-moon"></i>
+                    </button>
+                </div>
+            </div>
+
+            <aside id="sidebar" class="sidebar glass">
+                <div class="brand">
+                    <i class="fa-solid fa-chart-line"></i> FinanceFlow
+                    <button class="menu-close" onclick="toggleSidebar()" style="display: none;">
+                        <i class="fa-solid fa-times"></i>
+                    </button>
+                </div>
+                <nav>
+                    <ul>
+                        <li class="active" onclick="navigate('overview')"><i class="fa-solid fa-house"></i> Overview
+                        </li>
+                        <li onclick="navigate('transactions')"><i class="fa-solid fa-list"></i> Transactions</li>
+                        <li onclick="navigate('analysis')"><i class="fa-solid fa-chart-pie"></i> Analysis</li>
+                    </ul>
+                </nav>
+                <div class="user-profile">
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <span id="display-username">User</span>
+                        <button class="theme-toggle" onclick="toggleTheme()" title="Toggle Dark Mode">
+                            <i class="fa-solid fa-moon"></i>
+                        </button>
+                    </div>
+                    <button onclick="logout()" class="btn-sm" title="Logout"><i
+                            class="fa-solid fa-sign-out-alt"></i></button>
+                </div>
+            </aside>
+
+            <!-- Removed mobile-nav to use sidebar drawer instead -->
+
+            <!-- Floating Action Button -->
+            <button class="fab" onclick="showModal('transaction-modal')">
+                <i class="fa-solid fa-plus"></i>
+            </button>
+
+            <main class="main-content">
+                <header>
+                    <div class="business-selector">
+                        <select id="business-select" onchange="loadBusinessData()">
+                            <!-- Populated via JS -->
+                        </select>
+                        <button onclick="showModal('new-business-modal')" class="btn-icon" title="New Business"><i
+                                class="fa-solid fa-plus"></i></button>
+                    </div>
+                    <div class="header-actions">
+                        <button onclick="showModal('transaction-modal')" class="btn-primary"><i
+                                class="fa-solid fa-plus"></i> Add Transaction</button>
+                    </div>
+                </header>
+
+                <div id="page-overview" class="page-section">
+                    <div class="dashboard-hero glass">
+                        <div class="hero-content">
+                            <h2 id="welcome-msg">Good Day!</h2>
+                            <p class="text-muted">Total Balance Overview</p>
+                            <h1 id="hero-total-balance">$0.00</h1>
+                        </div>
+                        <div class="hero-stats">
+                            <div class="h-stat income">
+                                <span class="label">Monthly Income</span>
+                                <span class="value" id="stat-income">$0.00</span>
+                            </div>
+                            <div class="h-stat expense">
+                                <span class="label">Monthly Expense</span>
+                                <span class="value" id="stat-expense">$0.00</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="dashboard-grid-v3">
+                        <!-- Main Forecast Widget -->
+                        <div class="card glass bento-item chart-main-widget">
+                            <div class="card-header">
+                                <h3><i class="fa-solid fa-chart-line"></i> Cash Flow Forecast</h3>
+                                <div class="badge-outline">Next 30 Days</div>
+                            </div>
+                            <div class="chart-container" style="height: 250px;">
+                                <canvas id="dashboardForecastChart"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Savings Rate Widget -->
+                        <div class="card glass bento-item savings-widget">
+                            <div class="card-header">
+                                <h3><i class="fa-solid fa-piggy-bank"></i> Savings Rate</h3>
+                            </div>
+                            <div class="circle-progress-container">
+                                <div class="stat-value" id="stat-savings" style="font-size: 2.5rem; margin-top: 1rem;">
+                                    0%</div>
+                                <div class="progress-bar-container large" style="margin-top: 2rem;">
+                                    <div id="savings-progress" class="progress-fill" style="width: 0%"></div>
+                                </div>
+                            </div>
+                            <p class="text-muted" style="margin-top: 1rem; font-size: 0.8rem;">Keep at least 20% to stay
+                                healthy.</p>
+                        </div>
+
+                        <!-- Recent Activity Widget -->
+                        <div class="card glass bento-item recent-activity-widget">
+                            <div class="card-header">
+                                <h3><i class="fa-solid fa-clock-rotate-left"></i> Recent Activity</h3>
+                                <button onclick="navigate('transactions')" class="btn-text">View All</button>
+                            </div>
+                            <div id="overview-recent-list" class="activity-feed">
+                                <!-- Populated by JS -->
+                            </div>
+                        </div>
+
+                        <!-- Top Expenses & Budget Widget -->
+                        <div class="card glass bento-item spending-budget-widget">
+                            <div class="card-header">
+                                <h3><i class="fa-solid fa-bullseye"></i> Top Expenses</h3>
+                            </div>
+                            <div id="overview-top-cats" class="top-cats-list">
+                                <!-- Populated by JS -->
+                            </div>
+
+                            <hr class="divider">
+
+                            <div class="card-header" style="margin-top: 0.5rem;">
+                                <h3>Monthly Budget</h3>
+                                <span id="budget-percent" class="badge">0% Used</span>
+                            </div>
+                            <div class="progress-bar-container large">
+                                <div id="budget-progress" class="progress-fill warning" style="width: 0%"></div>
+                            </div>
+                            <p class="text-muted" style="font-size: 0.75rem; margin-top: 0.5rem;">Target: $5,000.00 / mo
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="page-transactions" class="page-section" style="display: none;">
+                    <!-- Mini Stats Grid -->
+                    <div class="stats-grid mini" style="margin-bottom: 1.5rem;">
+                        <div class="card glass stat-card-mini">
+                            <span class="label">Balance</span>
+                            <span class="value" id="txn-stat-balance">$0.00</span>
+                        </div>
+                        <div class="card glass stat-card-mini income">
+                            <span class="label">Inflow</span>
+                            <span class="value" id="txn-stat-income">$0.00</span>
+                        </div>
+                        <div class="card glass stat-card-mini expense">
+                            <span class="label">Outflow</span>
+                            <span class="value" id="txn-stat-expense">$0.00</span>
+                        </div>
+                    </div>
+
+                    <div class="card glass">
+                        <div class="card-header" style="flex-direction: column; align-items: stretch; gap: 1rem;">
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <h3 style="margin: 0;">Transactions</h3>
+                                <div class="header-actions-inline">
+                                    <a id="export-link" href="#" target="_blank" class="btn-sm btn-outline-primary">
+                                        <i class="fa-solid fa-file-csv"></i> Export
+                                    </a>
+                                </div>
+                            </div>
+
+                            <!-- Search and Filter Bar -->
+                            <div class="toolbar-v3">
+                                <div class="search-box">
+                                    <i class="fa-solid fa-search"></i>
+                                    <input type="text" id="txn-search" placeholder="Search transactions..."
+                                        onkeyup="filterTransactions()">
+                                </div>
+                                <div class="filter-group">
+                                    <select id="txn-filter-type" onchange="filterTransactions()" class="select-sm">
+                                        <option value="all">All Types</option>
+                                        <option value="income">Income</option>
+                                        <option value="expense">Expense</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+
+                        <!-- Desktop View Table -->
+                        <div class="desktop-only">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Description</th>
+                                        <th>Category</th>
+                                        <th>Type</th>
+                                        <th>Amount</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="transactions-body">
+                                    <!-- Data -->
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Mobile View List -->
+                        <div id="transactions-mobile-list" class="mobile-only activity-feed">
+                            <!-- Populated by JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <div id="page-analysis" class="page-section" style="display: none;">
+
+                    <div class="card glass chart-card" style="margin-bottom: 2rem;">
+                        <h3>Expense Breakdown</h3>
+                        <div class="chart-container">
+                            <canvas id="expenseChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="card glass chart-card" style="margin-bottom: 2rem;">
+                        <h3>Cash Flow Forecast (Next 30 Days)</h3>
+                        <div class="chart-container">
+                            <canvas id="forecastChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="card glass">
+                        <h3><i class="fa-solid fa-triangle-exclamation"></i> Anomaly Detection</h3>
+                        <p class="text-muted">Transactions that are statistically unusual (Z-Score > 2.5).</p>
+                        <ul id="anomaly-list" class="anomaly-list">
+                            <!-- Anomalies -->
+                        </ul>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Modals -->
+    <div id="new-business-modal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('new-business-modal')">&times;</span>
+            <h2>Create Business</h2>
+            <form id="business-form">
+                <div class="form-group">
+                    <label>Business Name</label>
+                    <input type="text" id="bus-name" required>
+                </div>
+                <div class="form-group">
+                    <label>Currency</label>
+                    <select id="bus-currency">
+                        <option value="USD">USD ($)</option>
+                        <option value="EUR">EUR (€)</option>
+                        <option value="GBP">GBP (£)</option>
+                        <option value="PKR">PKR (Rs)</option>
+                        <option value="INR">INR (₹)</option>
+                        <option value="CAD">CAD ($)</option>
+                        <option value="AUD">AUD ($)</option>
+                        <option value="JPY">JPY (¥)</option>
+                        <option value="CNY">CNY (¥)</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn-primary">Create</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="transaction-modal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('transaction-modal')">&times;</span>
+            <h2>Add Transaction</h2>
+            <form id="txn-form">
+                <div class="form-group">
+                    <label>Type</label>
+                    <select id="txn-type" onchange="updateCategories()">
+                        <option value="expense">Expense</option>
+                        <option value="income">Income</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Amount</label>
+                    <input type="number" step="0.01" id="txn-amount" required>
+                </div>
+                <div class="form-group">
+                    <label>Date</label>
+                    <input type="date" id="txn-date" required>
+                </div>
+                <div class="form-group">
+                    <label>Description</label>
+                    <input type="text" id="txn-desc" placeholder="e.g. Office Supplies">
+                </div>
+                <div class="form-group">
+                    <label>Category (Optional)</label>
+                    <select id="txn-category">
+                        <option value="">Auto-Detect</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn-primary">Save</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+
+</html>
